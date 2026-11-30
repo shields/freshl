@@ -18,6 +18,33 @@ limitations under the License.
 
 A modern replacement for `ls`.
 
+## Installation
+
+With [Homebrew](https://brew.sh/), which builds from source:
+
+```bash
+brew install shields/tap/freshl
+```
+
+Or from [crates.io](https://crates.io/crates/freshl):
+
+```bash
+cargo install --locked freshl
+```
+
+## Releases
+
+Every commit that passes CI and is still the tip of `main` gets a
+`v0.YYYYMMDD.N` tag. The [Homebrew tap](https://msrl.dev/homebrew-tap) picks up
+new tags and proposes the formula update; see its
+[release documentation](https://msrl.dev/homebrew-tap/blob/main/docs/releases.md).
+The formula template is `packaging/homebrew/formula.rb.in`.
+
+`freshl --version` from a Homebrew build prints the release version and the
+source commit, for example
+`0.20261029.1 (0123456789abcdef0123456789abcdef01234567)`. Other builds print
+only the crate version.
+
 ## Behavior
 
 `freshl` supports the greatest hits of `ls` options: `-R`, `-S`, `-t`, `-r`, and

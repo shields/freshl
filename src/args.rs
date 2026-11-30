@@ -76,10 +76,16 @@ Options:
 Short flags may be bundled (e.g. -Rt, -Sr, -Ruu).
 ";
 
-#[must_use]
-pub fn version_line() -> String {
-    format!("{} {}", env!("CARGO_PKG_NAME"), env!("CARGO_PKG_VERSION"))
-}
+/// Homebrew builds set `FRESHL_BUILD_VERSION` to `<version> (<revision>)`.
+pub const VERSION: &str = match option_env!("FRESHL_BUILD_VERSION") {
+    Some(v) => v,
+    None => env!("CARGO_PKG_VERSION"),
+};
+
+const _: () = assert!(
+    !VERSION.is_empty(),
+    "FRESHL_BUILD_VERSION is set but empty; unset it or set it to a version"
+);
 
 /// Parse command-line arguments into an [`Action`].
 ///
@@ -145,7 +151,7 @@ where
 
 #[cfg(test)]
 mod tests {
-    use super::{Action, ListOptions, parse, version_line};
+    use super::{Action, ListOptions, VERSION, parse};
     use crate::sort::SortKey;
     use std::ffi::OsString;
     use std::path::PathBuf;
@@ -223,10 +229,8 @@ mod tests {
     }
 
     #[test]
-    fn version_line_includes_name_and_version() {
-        let v = version_line();
-        assert!(v.starts_with("freshl "));
-        assert!(v.len() > "freshl ".len());
+    fn version_starts_with_a_digit() {
+        assert!(VERSION.starts_with(|c: char| c.is_ascii_digit()));
     }
 
     #[test]

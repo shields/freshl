@@ -116,7 +116,7 @@ where
     let action = parse(raw).map_err(|e| Error::Usage(e.message))?;
     match action {
         Action::Help => write_stdout(stdout, args::HELP.as_bytes()).map(|()| ExitCode::SUCCESS),
-        Action::Version => write_stdout(stdout, format!("{}\n", args::version_line()).as_bytes())
+        Action::Version => write_stdout(stdout, format!("{}\n", args::VERSION).as_bytes())
             .map(|()| ExitCode::SUCCESS),
         Action::List { paths, options } => list(stdout, stderr, &paths, options),
     }
@@ -729,8 +729,11 @@ mod tests {
         let mut err = Vec::new();
         let code = run(os(&["--version"]), &mut out, &mut err);
         assert_eq!(code_repr(code), code_repr(std::process::ExitCode::SUCCESS));
-        let text = String::from_utf8(out).unwrap();
-        assert!(text.starts_with("freshl "));
+        assert_eq!(
+            String::from_utf8(out).unwrap(),
+            format!("{}\n", crate::args::VERSION)
+        );
+        assert_eq!(err, b"");
     }
 
     #[test]

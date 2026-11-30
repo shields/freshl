@@ -32,6 +32,7 @@ test:
 	cargo test --all-targets
 
 lint: actions-lock-verify-local
+	ruby -wc packaging/homebrew/formula.rb.in
 	cargo fmt --check
 	cargo clippy --all-targets -- -D warnings
 	$(PRETTIER) --check '**/*.md'

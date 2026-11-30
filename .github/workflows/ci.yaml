@@ -107,3 +107,38 @@ jobs:
           # uploading SARIF, which would require security-events: write.
           advanced-security: false
           annotations: true
+
+  tag:
+    name: tag
+    needs: [test, coverage, zizmor]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: write # Pushes the version tag.
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: true # zizmor: ignore[artipacked] gitcalver pushes the tag with these credentials
+      - id: tip
+        run: |
+          refs=$(git ls-remote --exit-code origin refs/heads/main)
+          if grep -Fxq "$GITHUB_SHA"$'\t'refs/heads/main <<<"$refs"; then
+            echo current=true >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::$GITHUB_SHA is superseded on main; not tagging it"
+          fi
+      - id: gitcalver
+        if: steps.tip.outputs.current == 'true'
+        continue-on-error: true
+        uses: gitcalver/sh@v20261128.2
+        with:
+          prefix: "0."
+          tag-prefix: v
+          tag: "true"
+          branch: main
+      - if: steps.gitcalver.outcome == 'failure'
+        run: |
+          refs=$(git ls-remote --exit-code origin refs/heads/main)
+          ! grep -Fxq "$GITHUB_SHA"$'\t'refs/heads/main <<<"$refs" || exit 1
+          echo "::notice::main moved while tagging $GITHUB_SHA; not tagging it"

@@ -51,3 +51,37 @@ jobs:
     # GitHub self-repository references resolve CI at this commit without checkout.
     # https://github.blog/changelog/2026-07-30-reference-same-repository-actions-with-self-repository-syntax/
     uses: ./.github/workflows/ci.yaml # zizmor: ignore[self-repository] Reusable CI resolves to the caller's commit.
+
+  tag:
+    name: tag
+    needs: verify
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: write # Pushes the version tag.
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: true # zizmor: ignore[artipacked] gitcalver pushes the tag with these credentials
+      - id: tip
+        run: |
+          refs=$(git ls-remote --exit-code origin refs/heads/main)
+          if grep -Fxq "$GITHUB_SHA"$'\t'refs/heads/main <<<"$refs"; then
+            echo current=true >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::$GITHUB_SHA is superseded on main; not tagging it"
+          fi
+      - id: gitcalver
+        if: steps.tip.outputs.current == 'true'
+        continue-on-error: true
+        uses: gitcalver/sh@v20261128.2
+        with:
+          prefix: "0."
+          tag-prefix: v
+          tag: "true"
+          branch: main
+      - if: steps.gitcalver.outcome == 'failure'
+        run: |
+          refs=$(git ls-remote --exit-code origin refs/heads/main)
+          ! grep -Fxq "$GITHUB_SHA"$'\t'refs/heads/main <<<"$refs" || exit 1
+          echo "::notice::main moved while tagging $GITHUB_SHA; not tagging it"

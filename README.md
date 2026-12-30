@@ -20,7 +20,7 @@ A modern replacement for `ls`.
 
 ## Installation
 
-With [Homebrew](https://brew.sh/), which builds from source:
+With [Homebrew](https://brew.sh/):
 
 ```bash
 brew install shields/tap/freshl
@@ -36,9 +36,10 @@ cargo install --locked freshl
 
 Every commit that passes CI and is still the tip of `main` gets a
 `v0.YYYYMMDD.N` tag. The [Homebrew tap](https://msrl.dev/homebrew-tap) picks up
-new tags and proposes the formula update; see its
+new tags, builds bottles, and proposes the formula update; see its
 [release documentation](https://msrl.dev/homebrew-tap/blob/main/docs/releases.md).
-The formula template is `packaging/homebrew/formula.rb.in`.
+The formula template is `packaging/homebrew/formula.rb.in`. Commits on `main`
+that pass CI are also published to crates.io, as version `0.YYYYMMDD.N`.
 
 `freshl --version` from a Homebrew build prints the release version and the
 source commit, for example
@@ -49,6 +50,10 @@ only the crate version.
 
 `freshl` supports the greatest hits of `ls` options: `-R`, `-S`, `-t`, `-r`, and
 `-d`.
+
+There is no `-l` or `-a`: the listing is always long and always includes
+dotfiles. `-h` is help, not human-readable sizes, and unknown options are
+errors.
 
 Unlike `ls`, `-S` and `-t` put the largest/newest files at the bottom of the
 output. Also unlike `ls`, you can use `-r` again to double-reverse: `-rt` will
@@ -72,12 +77,20 @@ describe the link itself rather than a resolved file.
 Color output is configured with `$LS_COLORS`, compatible with GNU `ls`. Apart
 from that, there are _no display options_. You get it my way.
 
-- Integrated Git status.
+Color and dimming turn off when output is not a terminal or `NO_COLOR` is set;
+`CLICOLOR_FORCE=1` keeps them through a pipe.
+
+- Integrated Git status, in a one-character column: `○` clean, `●` modified, `+`
+  added, `→` renamed, `≈` type changed, `✘` conflicted, `?` untracked, `·`
+  ignored, and `⋯` for a directory with changes inside. Staged changes are bold.
 - File modes are in octal, e.g., `644` instead of `rw-r--r--`.
+- File sizes are in bytes.
 - Timestamps are always UTC.
 - Directories sort first. Since symlinks-to-directories are followed, they sort
   with their targets.
-- On case-insensitive filesystems, such as APFS, sorting is case-insensitive.
+- Numbers in names sort by value: `file2` comes before `file10`.
+- On case-insensitive filesystems, such as APFS, directory contents sort
+  case-insensitively. Paths named on the command line sort case-sensitively.
 
 There is also context-sensitive dimming to deemphasize less-useful information:
 
@@ -90,6 +103,7 @@ There is also context-sensitive dimming to deemphasize less-useful information:
   best distinguishes them from now: the day and `HH:MM:SS` at first, the day and
   `HH:MM` after an hour, the month and day after 24 hours, and the full date
   after six months. Future timestamps are fully undimmed.
+- Link counts are always dimmed, as are the names of gitignored entries.
 
 ## Recommended usage
 
@@ -103,7 +117,12 @@ fi
 
 ## Development
 
-Install Rust, Bun, and GitHub CLI, then run `make actions-lock-install` once to
-install the pinned workflow lockfile tool. `make lint` checks offline workflow
-coverage as well as Rust and Markdown. `make actions-lock` regenerates workflow
-locks; `make actions-lock-verify` verifies their online provenance.
+Install Rust, Bun, Ruby, and GitHub CLI, then run `make actions-lock-install`
+once to install the pinned workflow lockfile tool. `make lint` checks offline
+workflow coverage as well as Rust, Markdown, and the formula template.
+`make actions-lock` regenerates workflow locks; `make actions-lock-verify`
+verifies their online provenance.
+
+`make test` runs the tests. `make coverage` checks the 100% region coverage that
+CI requires; it needs a nightly toolchain and `cargo-llvm-cov`. The pre-commit
+hook in `lefthook.yml` runs `make lint` and `make coverage`.
